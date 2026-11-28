@@ -1,0 +1,295 @@
+{
+ "schema": "rm-vision-bench/1",
+ "created": "2026-10-18T12:47:24-0400",
+ "detector": "vision.bench.oracle_detector:detect",
+ "labels": "/home/gjd/robomaster/vision/data/frames/A_static/labels.json",
+ "iou_thr": 0.5,
+ "frames": 42,
+ "gt_total": 164,
+ "det_total": 164,
+ "metrics": {
+  "tp": 164,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "class_mismatch": 0
+ },
+ "timing_ms": {
+  "decode": {
+   "mean": 21.18,
+   "median": 20.86,
+   "p95": 22.44
+  },
+  "detect": {
+   "mean": 0.06,
+   "median": 0.05,
+   "p95": 0.08
+  },
+  "end2end": {
+   "mean": 21.24,
+   "median": 20.91,
+   "p95": 22.55
+  }
+ },
+ "fps": {
+  "detect_only": 19153.1,
+  "end2end": 47.8
+ },
+ "wall_s": 0.91,
+ "per_frame": [
+  {
+   "file": "000000.png",
+   "gt": 0,
+   "det": 0,
+   "tp": 0
+  },
+  {
+   "file": "000001.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000002.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000003.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000004.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000005.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000006.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000007.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000008.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000009.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000010.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000011.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000012.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000013.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000014.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000015.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000016.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000017.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000018.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000019.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000020.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000021.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000022.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000023.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000024.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000025.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000026.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000027.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000028.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000029.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000030.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000031.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000032.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000033.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000034.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000035.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000036.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000037.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000038.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000039.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000040.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  },
+  {
+   "file": "000041.png",
+   "gt": 4,
+   "det": 4,
+   "tp": 4
+  }
+ ]
+}

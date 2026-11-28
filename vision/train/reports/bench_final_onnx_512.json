@@ -1,0 +1,16 @@
+{
+  "model": "vision/train/runs/armor_pose/weights/best_512.onnx",
+  "backend": "onnx",
+  "imgsz": 512,
+  "frames": 162,
+  "median_ms": 20.78,
+  "mean_ms": 21.62,
+  "p95_ms": 24.74,
+  "min_ms": 19.44,
+  "max_ms": 25.42,
+  "tp": 217,
+  "fp": 29,
+  "fn": 138,
+  "precision": 0.882,
+  "recall": 0.611
+}

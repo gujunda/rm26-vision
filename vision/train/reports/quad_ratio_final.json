@@ -1,0 +1,43 @@
+{
+  "weights": "vision/train/reports/final20_best.pt",
+  "imgsz": 512,
+  "conf": 0.25,
+  "val_frames": 162,
+  "gt_instances": 355,
+  "matched": 216,
+  "unmatched_gt": 139,
+  "by_class": {
+    "B1": {
+      "n": 158,
+      "mean": 1.056,
+      "median": 1.102,
+      "p10": 0.753,
+      "p90": 1.317
+    },
+    "B3": {
+      "n": 58,
+      "mean": 0.953,
+      "median": 0.953,
+      "p10": 0.93,
+      "p90": 0.977
+    }
+  },
+  "area_bins": {
+    "<571px": {
+      "n": 47,
+      "median": 0.93
+    },
+    "571-991px": {
+      "n": 61,
+      "median": 0.977
+    },
+    "991-1354px": {
+      "n": 54,
+      "median": 1.317
+    },
+    ">1354px": {
+      "n": 54,
+      "median": 1.127
+    }
+  }
+}

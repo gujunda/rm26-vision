@@ -1,0 +1,16 @@
+{
+  "model": "vision/train/runs/armor_pose/weights/armor_pose_int8.xml",
+  "backend": "openvino",
+  "imgsz": 640,
+  "frames": 162,
+  "median_ms": 7.83,
+  "mean_ms": 7.92,
+  "p95_ms": 9.29,
+  "min_ms": 6.63,
+  "max_ms": 10.89,
+  "tp": 251,
+  "fp": 81,
+  "fn": 104,
+  "precision": 0.756,
+  "recall": 0.707
+}
