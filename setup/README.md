@@ -53,7 +53,7 @@ sudo bash setup/01-root-setup.sh
 
 | 脚本 | 是否需要 root | 什么时候跑 | 耗时（本机） | 成功标志 |
 |---|---|---|---|---|
-| `02-user-setup.sh` | ❌ 普通用户 | 现在就能跑（已跑过） | 首次 14s；若从零装 rust 约 1–3 分钟 | 结尾打印「02-user-setup 结束」+ 工作位一览 5 个目录都有大小 |
+| `02-user-setup.sh` | ❌ 普通账号 | 现在就能跑（已跑过） | 首次 14s；若从零装 rust 约 1–3 分钟 | 结尾打印「02-user-setup 结束」+ 工作位一览 5 个目录都有大小 |
 | `01-root-setup.sh` | ✅ `sudo bash` | 02 之后任意时间 | 3–8 分钟（驱动下载占大头） | 每步打印 `[n/9]`、`[ OK ]`；结尾给「需要重启」或「下一步 verify」 |
 | `verify-env.sh` | ❌ 只读 | 每次改完环境后 | 2–5s | 表格 + `结果: PASS x / FAIL y / WARN z`；FAIL=0 时退出码 0 |
 
@@ -81,7 +81,7 @@ sudo bash setup/01-root-setup.sh --driver-mode=proprietary # 强制闭源（Pasc
 
 ## 3. 已经真做完的事（含耗时，可复核）
 
-> 时间：2026-10-17 03:22–03:34；执行者：envboot（普通用户，无 sudo）
+> 时间：2026-10-17 03:22–03:34；执行者：envboot（普通账号，无 sudo）
 
 1. **02-user-setup.sh 首次运行：14s**（03:22）
    - `~/.cargo/config.toml`：USTC sparse + `git-fetch-with-cli` + `retry=10` + gh-proxy `insteadOf`（旧文件自动备份）
@@ -102,7 +102,7 @@ sudo bash setup/01-root-setup.sh --driver-mode=proprietary # 强制闭源（Pasc
 5. **rosdep 源问题定位 + 验证解法**（解法要 root 才能落地，已写进 01）
    - 现状：`/etc/ros/rosdep/sources.list.d/20-default.list` 指向 `raw.githubusercontent.com` → 本机 12s 超时，`rosdep update` 失败
    - 我用 `ROSDEP_SOURCE_PATH=<临时 tuna 源>` + `ROSDISTRO_INDEX_URL=清华 index-v4` **实测成功**（`updated cache in ~/.ros/rosdep/sources.cache`）
-   - 01 会：备份旧文件 → 改写成清华 4 个 yaml（**去掉** fuerte gbpdistro 行，它会二次拉 GitHub 超时）→ 以普通用户跑 `rosdep update`
+   - 01 会：备份旧文件 → 改写成清华 4 个 yaml（**去掉** fuerte gbpdistro 行，它会二次拉 GitHub 超时）→ 以普通账号跑 `rosdep update`
 
 ---
 
