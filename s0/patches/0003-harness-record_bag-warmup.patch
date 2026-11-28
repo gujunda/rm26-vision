@@ -1,0 +1,30 @@
+--- /media/gjd/DAB4BAC6B4BAA483/ds/s0-harness/record_bag.sh	2026-10-16 12:52:13.209233300 -0400
++++ /home/gjd/s0-harness/record_bag.sh	2026-10-17 03:38:03.144567572 -0400
+@@ -13,6 +13,7 @@
+ : "${RM_WS:=$HOME/rm_ws}"
+ : "${BAG_ROOT:=$HOME/bags}"
+ : "${SCENARIO_SECONDS:=20}"
++: "${RECORD_WARMUP:=4}"      # rosbag2 启动到真正收到第一帧约 2-3s，预热补掉
+ : "${TOPICS_CORE:=/image_raw /camera_info /tf}"
+ : "${TOPICS_OPTIONAL:=/tf_static /gimbal_pose /odom_pose /camera_pose /muzzle_pose /image_compressed}"
+ 
+@@ -47,7 +48,7 @@
+ echo "=============================================="
+ 
+ # ---- 录制（timeout 发 SIGTERM，rosbag2 会正常收尾）----
+-timeout --signal=INT "$DUR" ros2 bag record -o "$OUT" $TOPICS
++timeout --signal=INT "$((DUR + RECORD_WARMUP))" ros2 bag record -o "$OUT" $TOPICS
+ RC=$?
+ 
+ echo ""
+@@ -57,6 +58,10 @@
+ INFO="$(ros2 bag info "$OUT" 2>&1)"
+ echo "$INFO"
+ SIZE="$(du -sh "$OUT" 2>/dev/null | cut -f1)"
++ACTUAL="$(echo "$INFO" | grep -m1 -i "Duration" | grep -oE "[0-9]+\.[0-9]+" | head -1)"
++if [ -n "$ACTUAL" ] && awk -v a="$ACTUAL" -v d="$DUR" "BEGIN{exit !(a < d)}"; then
++  echo "!! 实际有效时长 ${ACTUAL}s < 目标 ${DUR}s —— 需重录"
++fi
+ 
+ # ---- 索引：便于对账与写实验日志 ----
+ {

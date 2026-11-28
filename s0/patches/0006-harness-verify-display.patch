@@ -1,0 +1,22 @@
+--- /media/gjd/DAB4BAC6B4BAA483/ds/s0-harness/verify_s0.sh	2026-10-16 11:48:59.840080000 -0400
++++ /home/gjd/s0-harness/verify_s0.sh	2026-10-17 03:36:07.743933065 -0400
+@@ -11,7 +11,7 @@
+ : "${RM_WS:=$HOME/rm_ws}"
+ : "${BAG_ROOT:=$HOME/bags}"
+ : "${WIN_PATTERN:=daedalus|Daedalus|RoboMaster|bevy}"
+-: "${DISP:=:0}"
++: "${DISP:=:1}"
+ 
+ source /opt/ros/humble/setup.bash 2>/dev/null || { echo "!! 找不到 /opt/ros/humble/setup.bash"; exit 1; }
+ [ -n "$RM_WS" ] && [ -f "$RM_WS/install/setup.bash" ] && source "$RM_WS/install/setup.bash"
+@@ -100,8 +100,8 @@
+ ros2 bag --help >/dev/null 2>&1 && ok "ros2 bag 子命令可用" || no "ros2 bag 不可用"
+ if command -v xdotool >/dev/null 2>&1; then
+   ok "xdotool 可用（可自动注入按键驱动场景）"
+-  DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" xdotool search --onlyvisible --name "$WIN_PATTERN" 2>/dev/null | head -3 | while read -r w; do
+-    echo "        候选窗口 $w : $(DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xdotool getwindowname "$w" 2>/dev/null)"
++  DISPLAY="${DISP:-:1}" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" xdotool search --onlyvisible --name "$WIN_PATTERN" 2>/dev/null | head -3 | while read -r w; do
++    echo "        候选窗口 $w : $(DISPLAY="${DISP:-:1}" XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority} xdotool getwindowname "$w" 2>/dev/null)"
+   done
+ else
+   warn "xdotool 未安装 → 无法自动驱动场景。安装: sudo apt-get install -y xdotool"

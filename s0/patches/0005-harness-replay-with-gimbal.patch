@@ -1,0 +1,46 @@
+--- /media/gjd/DAB4BAC6B4BAA483/ds/s0-harness/replay_bag.sh	2026-10-16 12:52:13.259623900 -0400
++++ /home/gjd/s0-harness/replay_bag.sh	2026-10-17 03:47:30.854839623 -0400
+@@ -6,7 +6,7 @@
+ #   replay_bag.sh --latest           # 回放 ~/bags 下最新的一个
+ #   replay_bag.sh --list             # 列出所有 bag
+ #   replay_bag.sh <bag> --loop       # 循环回放
+-# 附加: 若 rm_autoaim 已 colcon 安装，可加 --with-monitor 同时起帧率监视节点
++# 附加: --with-monitor 同时起帧率监视节点；--with-gimbal 同时驱动云台扫描（满足考核 S0「一键回放并让云台跟随」）
+ # ============================================================
+ # (no `set -u`: ROS2 setup.bash references unset vars and set -u would exit the whole script)
+ LANG=C; export LANG
+@@ -18,14 +18,17 @@
+ 
+ source /opt/ros/humble/setup.bash 2>/dev/null || { echo "!! 缺 /opt/ros/humble/setup.bash"; exit 1; }
+ [ -f "$RM_WS/install/setup.bash" ] && source "$RM_WS/install/setup.bash"
++# 坑点：ament_python 包不会自动进 AMENT_PREFIX_PATH
++export AMENT_PREFIX_PATH="$RM_WS/install/rm_autoaim:${AMENT_PREFIX_PATH:-}"
+ 
+-BAG=""; LOOP=""; MONITOR=0
++BAG=""; LOOP=""; MONITOR=0; GIMBAL=0
+ for a in "$@"; do
+   case "$a" in
+     --latest) : ;;
+     --loop)   LOOP="--loop" ;;
+     --list)   ls -dt "$BAG_ROOT"/*/ 2>/dev/null || echo "(没有 bag)"; exit 0 ;;
+     --with-monitor) MONITOR=1 ;;
++    --with-gimbal)  GIMBAL=1 ;;
+     -*) echo "未知参数: $a"; exit 2 ;;
+     *) BAG="$a" ;;
+   esac
+@@ -56,7 +59,14 @@
+   fi
+ fi
+ 
+-cleanup(){ [ -n "$MON_PID" ] && kill "$MON_PID" 2>/dev/null; }
++GIM_PID=""
++if [ "$GIMBAL" = "1" ]; then
++  echo "(同时启动 rm_autoaim/manual_gimbal scan —— S0 验收要求的「回放时云台跟随」)"
++  ros2 run rm_autoaim manual_gimbal --mode scan --duration 9999 &
++  GIM_PID=$!
++fi
++
++cleanup(){ [ -n "$MON_PID" ] && kill "$MON_PID" 2>/dev/null; [ -n "$GIM_PID" ] && kill "$GIM_PID" 2>/dev/null; }
+ trap cleanup EXIT INT TERM
+ 
+ ros2 bag play "$BAG" $LOOP --rate "$REPLAY_RATE"

@@ -1,0 +1,28 @@
+--- /media/gjd/DAB4BAC6B4BAA483/ds/rm_autoaim/rm_autoaim/image_monitor.py	2026-10-16 11:52:13.305855500 -0400
++++ /home/gjd/rm_ws/src/rm_autoaim/rm_autoaim/image_monitor.py	2026-10-17 03:36:20.270030713 -0400
+@@ -367,8 +367,8 @@
+             self._log_camera_info(msg, prefix='[camera_info]')
+ 
+     def _log_camera_info(self, msg, prefix='[camera_info]'):
+-        k = list(msg.k) if msg.k else []
+-        d = list(msg.d) if msg.d else []
++        k = list(msg.k) if len(msg.k) else []
++        d = list(msg.d) if len(msg.d) else []
+         self.get_logger().info(
+             '%s 分辨率(内参声明)=%dx%d  畸变模型=%s  帧=%s'
+             % (prefix, msg.width, msg.height, msg.distortion_model or '<空>',
+@@ -389,10 +389,10 @@
+             'height': int(msg.height),
+             'distortion_model': str(msg.distortion_model),
+             'frame_id': str(msg.header.frame_id),
+-            'K': [float(v) for v in msg.k] if msg.k else [],
+-            'D': [float(v) for v in msg.d] if msg.d else [],
+-            'R': [float(v) for v in msg.r] if msg.r else [],
+-            'P': [float(v) for v in msg.p] if msg.p else [],
++            'K': [float(v) for v in msg.k] if len(msg.k) else [],
++            'D': [float(v) for v in msg.d] if len(msg.d) else [],
++            'R': [float(v) for v in msg.r] if len(msg.r) else [],
++            'P': [float(v) for v in msg.p] if len(msg.p) else [],
+         }
+ 
+     # -- 汇总 ---------------------------------------------------------------

@@ -1,0 +1,53 @@
+============================================================
+ RoboMaster / Daedalus 环境自检（只读）
+ 主机: gjd-JIGUANG-Series    时间: 2026-10-17 03:31:32 EDT
+ 脚本: /home/gjd/robomaster/setup/verify-env.sh
+============================================================
+No  CHECK                    RESULT DETAIL
+------------------------------------------------------------
+
+── 系统 / 工具链 ─────────────────────────────────────────────
+01  OS version               PASS   Ubuntu 22.04.5 LTS (kernel 6.8.0-138-generic, x86_64)
+02  NVIDIA driver            FAIL   nvidia-smi: No devices found.（已装: nvidia-driver-580 nvidia-driver-binary ；内核日志要求 open 模块）
+03  Vulkan device            PASS   硬件: Intel(R) Graphics (RPL-S)（另有软渲染 llvmpipe (LLVM 15.0.7, 256 bits)，不影响）
+04  OpenGL renderer          PASS   Mesa Intel(R) Graphics (RPL-S)
+05  clang + libclang         PASS   Ubuntu clang version 14.0.0-1ubuntu1.1; /usr/lib/llvm-14/lib/libclang.so.1
+06  CMake + g++              PASS   cmake version 3.22.1; g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+07  Disk free (root)         PASS   40G 可用
+
+── ROS2 / colcon / rosdep ─────────────────────────────────────────────
+08  ROS2 Humble              PASS   ROS_DISTRO=humble, ros2 pkg list=275 个包
+09  rosbag2/tf2/foxglove     PASS   rosbag2 rosbag2_storage_default_plugins tf2_tools foxglove_bridge
+10  colcon                   PASS   colcon-argcomplete 0.3.3: up-to-date
+11  rosdep                   WARN   已初始化，但源指向 raw.githubusercontent.com（本机不可达）
+
+── Rust / OpenCV / Python ─────────────────────────────────────────────
+12  cargo + rustc            PASS   cargo 1.99.1 (5f94df478 2026-08-27); rustc 1.99.1 (58cf8f9c3 2026-10-13)
+13  cargo mirror config      PASS   USTC sparse + git-fetch-with-cli
+14  OpenCV (C++)             PASS   pkg-config opencv4 4.5.4
+15  Python cv2+numpy         PASS   cv2 4.11.0 | numpy 1.26.4
+15b cv_bridge (numpy ABI)    PASS   CvBridge OK
+16  Python scipy/mpl         PASS   scipy 1.15.3 | matplotlib 3.10.9
+
+── 网络 / 挂载 / 工作位 ─────────────────────────────────────────────
+17  Network (3 endpoints)    PASS    github=200 tuna-ros2=200 gh-proxy=200
+18  D: drive mount           PASS   /media/gjd/DAB4BAC6B4BAA483 (ro, ds/ 可见)
+19  Workspace staged files   PASS   5/5 就位（/home/gjd/rm_ws, /home/gjd/s0-harness）
+20  Daedalus clone           PASS   /home/gjd/work/bevy_robomaster_simulator @ 4368125 (131M)
+21  bashrc ROS source        PASS   ~/.bashrc 已包含 /opt/ros/humble/setup.bash
+
+============================================================
+ 结果: PASS 20  /  FAIL 1  /  WARN 1
+============================================================
+
+>>> FAIL 项修复指引（按顺序做）:
+
+  [02] NVIDIA driver
+       现状: nvidia-smi: No devices found.（已装: nvidia-driver-580 nvidia-driver-binary ；内核日志要求 open 模块）
+       修复: sudo bash setup/01-root-setup.sh（自动选 open 模块）→ sudo reboot → 再跑本脚本
+
+>>> WARN 项（不阻塞 S0，但 S1 前建议解决）:
+  [11] rosdep — 已初始化，但源指向 raw.githubusercontent.com（本机不可达）
+       建议: sudo bash setup/01-root-setup.sh（会把源换成清华镜像并 update）
+
+>>> 还有 1 项 FAIL。先按上面修复指引处理，再重跑：bash setup/verify-env.sh

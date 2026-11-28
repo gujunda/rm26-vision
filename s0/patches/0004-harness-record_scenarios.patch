@@ -1,0 +1,38 @@
+--- /media/gjd/DAB4BAC6B4BAA483/ds/s0-harness/record_scenarios.sh	2026-10-16 12:52:13.136670500 -0400
++++ /home/gjd/s0-harness/record_scenarios.sh	2026-10-17 03:38:03.161567606 -0400
+@@ -24,7 +24,7 @@
+ : "${SCENARIO_SECONDS:=20}"
+ : "${WIN_PATTERN:=daedalus|Daedalus|RoboMaster|bevy}"
+ : "${KEY_DELAY:=0.20}"
+-: "${DISP:=:0}"
++: "${DISP:=:1}"
+ 
+ # ---------- 参数 ----------
+ DUR="$SCENARIO_SECONDS"; PREP=0; ONLY=""; LISTONLY=0
+@@ -57,7 +57,7 @@
+   echo "   sudo apt-get install -y xdotool"
+   exit 1
+ fi
+-XD(){ DISPLAY="$DISP" XAUTHORITY="$HOME/.Xauthority" xdotool "$@"; }
++XD(){ DISPLAY="$DISP" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" xdotool "$@"; }
+ 
+ WIN="$(XD search --onlyvisible --name "$WIN_PATTERN" 2>/dev/null | head -1 || true)"
+ if [ -z "$WIN" ]; then
+@@ -116,7 +116,7 @@
+   OUT="$BAG_ROOT/${NAME}_${STAMP}"
+   ros2 bag record -o "$OUT" $TOPICS > "$BAG_ROOT/.rec_${NAME}.log" 2>&1 &
+   REC=$!
+-  sleep 1.5
++  sleep 4.0   # 等 rosbag2 writer 真正开始收帧（实测启动约 2-3s）
+   if ! kill -0 "$REC" 2>/dev/null; then
+     echo "!! 录制进程意外退出，日志："; tail -20 "$BAG_ROOT/.rec_${NAME}.log"; continue
+   fi
+@@ -139,6 +139,8 @@
+     INFO="$(ros2 bag info "$OUT" 2>&1)"
+     DURATION="$(echo "$INFO" | grep -m1 -i 'Duration' || true)"
+     echo ">> 完成: $OUT  ($SZ)  $DURATION"
++    ACT="$(echo "$DURATION" | grep -oE "[0-9]+\.[0-9]+" | head -1)"
++    [ -n "$ACT" ] && awk -v a="$ACT" -v d="$DUR" "BEGIN{exit !(a < d)}" && echo "   !! 有效时长 ${ACT}s < ${DUR}s，重录这一个"
+     {
+       echo "场景=$NAME 时长=${DUR}s 时间=$STAMP 大小=$SZ 路径=$OUT"
+       echo "$INFO" | grep -E "Duration|Messages|Topic:" | head -20

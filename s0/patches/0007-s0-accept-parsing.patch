@@ -1,0 +1,15 @@
+--- /media/gjd/DAB4BAC6B4BAA483/ds/s0-accept.sh	2026-10-16 22:28:14.875824600 -0400
++++ /home/gjd/s0-accept.sh	2026-10-17 03:49:16.833425120 -0400
+@@ -7,9 +7,9 @@
+   [ -d "$d" ] || continue
+   INFO=$(ros2 bag info "$d" 2>/dev/null)
+   DUR=$(echo "$INFO" | grep -m1 -i "Duration" | awk '{print $2}')
+-  IMG=$(echo "$INFO" | grep -A1 '/image_raw' | grep -m1 'Count' | awk '{print $2}')
+-  CI=$(echo "$INFO" | grep -A1 '/camera_info' | grep -m1 'Count' | awk '{print $2}')
+-  TF=$(echo "$INFO" | grep -A1 '/tf' | grep -m1 'Count' | awk '{print $2}')
++  IMG=$(echo "$INFO" | grep -m1 'Topic: /image_raw ' | grep -oE 'Count: [0-9]+' | cut -d' ' -f2)
++  CI=$(echo "$INFO" | grep -m1 'Topic: /camera_info ' | grep -oE 'Count: [0-9]+' | cut -d' ' -f2)
++  TF=$(echo "$INFO" | grep -m1 'Topic: /tf ' | grep -oE 'Count: [0-9]+' | cut -d' ' -f2)
+   echo "$(basename "$d")  dur=${DUR}s  img=${IMG}  cam=${CI}  tf=${TF}"
+ done
+ echo ""

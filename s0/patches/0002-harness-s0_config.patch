@@ -1,0 +1,38 @@
+--- /media/gjd/DAB4BAC6B4BAA483/ds/s0-harness/s0_config.sh	2026-10-16 13:25:51.785465200 -0400
++++ /home/gjd/s0-harness/s0_config.sh	2026-10-17 03:41:48.826241371 -0400
+@@ -6,7 +6,7 @@
+ # ---------- 路径 ----------
+ : "${RM_WS:=$HOME/rm_ws}"                            # rm_interfaces 的 colcon 工作空间
+ : "${BAG_ROOT:=$HOME/bags}"                          # bag 输出根目录（不要用 /tmp！）
+-: "${DAEDALUS_DIR:=$HOME/work/bevy_robomaster_simulator}"
++: "${DAEDALUS_DIR:=$HOME/daedalus}"
+ export RM_WS BAG_ROOT DAEDALUS_DIR
+ 
+ # ---------- 录制话题 ----------
+@@ -23,7 +23,7 @@
+ # ---------- 按键注入（xdotool）----------
+ : "${WIN_PATTERN:=daedalus|Daedalus|RoboMaster|bevy}"   # Bevy 窗口标题匹配（区分大小写用 -i 更稳）
+ : "${KEY_DELAY:=0.20}"                               # 每次独立按键后的稳定延时（秒）
+-: "${DISP:=:0}"                                      # 图形会话显示号
++: "${DISP:=:1}"                                      # 图形会话显示号
+ export WIN_PATTERN KEY_DELAY DISP
+ 
+ # 假人（蓝方）键位 —— 见 Daedalus README
+@@ -39,12 +39,11 @@
+ # 设计原则：脚本只负责「可信的按键时序」，走位精确性由人工在 --interactive 模式下确认。
+ # 对应考核 PDF 的 A–F；S0 只需 >=5 个场景、每场景 >=20s。
+ SCENARIOS=(
+-  "A_static|Tab||静止：蓝方步兵静止，距离 3/6/10m 靠己方走位（建议 --interactive 手调）"
+-  "B_translate|Tab|l|匀速平移：按住 L 横移约 2 m/s"
+-  "C_spin_translate|Tab|u,l|自转+平移：U 底盘自转 + L 同时横移（装甲板切换/yaw 估计）"
+-  "D_occlusion|Tab,i|j|遮挡：先前进到掩体后，再横移露出（0.5s 遮挡后重现）"
+-  "E_oblique|Tab,c|j|大角度斜视：云台侧转 + 侧向拉开夹角 >60 度"
+-  "F_rune|Tab|f|能量机关：云台抬升观察机关（需人工走位到机关视野）"
++  "A_static|Tab||静止：蓝方步兵静止（Tab 只按这一次，切到蓝方控制权）"
++  "B_translate||l|匀速平移：按住 L 横移（目标约 2 m/s）"
++  "C_spin_translate||u,l|自转+平移：U 底盘自转 + L 横移（装甲板切换/yaw 估计）"
++  "D_orbit||u,i|绕行：U 自转 + I 前进，形成绕圈轨迹"
++  "E_oblique||c,l|大角度斜视：云台侧转 C + 侧向平移 L"
+ )
+ export SCENARIOS
+ 

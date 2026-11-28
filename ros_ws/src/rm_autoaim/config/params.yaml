@@ -1,0 +1,289 @@
+# =============================================================================
+# rm_autoaim —— S0 参数总表（唯一参数来源，代码内零硬编码）
+# =============================================================================
+# 本文件同时被两条路径读取：
+#   1. 节点自己（`rm_autoaim/yaml_params.py`）—— 保证 `ros2 run` 裸跑时参数也外置；
+#   2. `ros2 launch` 的 `parameters=[...]` —— 保证 launch 覆盖生效。
+#
+# ⚠ 因此本文件必须**只包含 ROS2 支持的参数类型**（bool/int/float/str 及其数组）。
+#   ROS2 Humble 的 ParameterValue **没有结构体/dict 类型**，写嵌套映射
+#   （例如 `profiles: {a: {b: 1}}`）会让 rcl_yaml_param_parser 解析失败/静默丢弃。
+#   这也是云台接口配置采用 `gimbal_` 前缀**扁平参数**而不是嵌套 profiles 的原因。
+#
+# 参数优先级（高 → 低）：
+#   1. `--ros-args -p name:=value` / `--ros-args --params-file x.yaml`
+#   2. 本文件
+#   3. 代码内兜底默认值（正常不该用到；若启动日志出现“代码兜底”，说明本文件没找到）
+#
+# 常用命令：
+#   ros2 run   rm_autoaim image_monitor --once
+#   ros2 run   rm_autoaim manual_gimbal --yaw 15 --pitch 85 --duration 10
+#   ros2 launch rm_autoaim monitor.launch.py
+#   ros2 launch rm_autoaim manual_gimbal.launch.py
+#   ros2 launch rm_autoaim s0.launch.py
+# =============================================================================
+
+
+# =============================================================================
+# 节点 1：image_monitor —— 订阅 /image_raw，打印分辨率与实测帧率（S0 任务 2）
+# =============================================================================
+/image_monitor:
+  ros__parameters:
+
+    # --- 参数文件自身 ------------------------------------------------------
+    # 留空 = 就用正在读的这个文件。填绝对路径可把参数重定向到另一个 YAML
+    # （用于 A/B 对比不同整定参数，避免来回改本文件）。
+    params_file: ""
+
+    # --- 话题名（来源：Daedalus `src/ros2/topic.rs` 发布表）----------------
+    # 仿真器发布 /image_raw（sensor_msgs/msg/Image）。
+    image_topic: "/image_raw"
+    # 仿真器发布 /camera_info（sensor_msgs/msg/CameraInfo）。
+    camera_info_topic: "/camera_info"
+
+    # --- QoS（ROS2 里“话题在、却收不到数据”的头号原因）--------------------
+    # 取值：best_effort | reliable
+    # DDS 兼容规则是「发布端能力 ≥ 订阅端要求」才匹配：
+    #     发布端 best_effort + 订阅端 reliable   -> 不匹配（一帧都收不到！）
+    #     发布端 reliable    + 订阅端 best_effort -> 匹配
+    # Daedalus 的图像发布端用 QosProfile::default()（KeepLast(10)/Reliable/Volatile），
+    # 但**订阅端用 best_effort 能同时兼容 reliable 与 best_effort 两种发布端**，
+    # 因此 best_effort 是唯一「永远安全」的取值，保持默认。
+    image_qos_reliability: "best_effort"
+    # 取值：volatile | transient_local（后者让“晚加入的订阅者”也能拿到最后一帧）
+    image_qos_durability: "volatile"
+    # 取值：keep_last | keep_all
+    image_qos_history: "keep_last"
+    # 队列深度（keep_last 时生效）。图像只关心最新帧，10 足够；
+    # 调大不提高帧率，只会增加内存与端到端延迟。
+    image_qos_depth: 10
+
+    # camera_info 的 QoS，含义同上。必须与发布端匹配，否则内参收不到。
+    camera_info_qos_reliability: "best_effort"
+    camera_info_qos_durability: "volatile"
+    camera_info_qos_history: "keep_last"
+    camera_info_qos_depth: 10
+
+    # --- 帧率统计 ----------------------------------------------------------
+    # 帧率口径。取值：header | wallclock
+    #   header    = 用 Image.header.stamp（发布端时间轴）→ 真实帧率【推荐】
+    #   wallclock = 用本地接收时刻 → 含 DDS 传输与回调排队延迟
+    # 无论选哪个，另一个口径都会并列打印；两者差值 = 端到端积压量。
+    fps_source: "header"
+    # 滑动窗口帧数。越大越平滑、响应越慢。
+    # 30 FPS 下取 60~120（约 2~4 秒）比较合适。
+    window_size: 100
+    # 汇总打印周期（秒）。调小刷屏，调大看不清抖动。录 bag 时建议 1~2。
+    print_period_sec: 2.0
+    # 帧率低于该值额外告警（0 = 关闭）。确认“帧率是否达标”时可设成目标帧率，如 30。
+    warn_fps_below: 0.0
+    # 从未收到任何帧且运行超过该秒数后，打印一次排查清单（不重复刷屏）。
+    no_data_warn_after_sec: 3.0
+
+    # --- 输出内容开关 ------------------------------------------------------
+    # 是否打印 encoding / step / is_bigendian。默认开：S0 需要确认图像格式。
+    print_encoding: true
+    # 是否订阅并打印 /camera_info 内参（K/D/R/P/分辨率/畸变模型）。
+    print_camera_info: true
+    # 内参打印节流：每 N 次汇总打印一次。1 = 每次都打。
+    camera_info_every_n: 1
+    # header.stamp 为 0（有些仿真/驱动不打时间戳）时退回本地墙钟，
+    # 否则 header 口径算出来帧率恒为 0。
+    zero_stamp_fallback: true
+    # 启动时打印「哪些参数来自 YAML / 哪些走了代码兜底」，用于自检参数是否真外置。
+    log_parameter_source: true
+
+    # --- 图像内容自检（区分“话题有数据”和“画面真有内容”）-----------------
+    # 价值：3D 加速没生效时，仿真器照样按正常帧率发**全黑**图像，
+    #       只看帧率会误判为成功。本自检能把这种情况直接点出来。
+    # 代价：每 N 帧一次 numpy 统计，很小但非零，故默认关闭。
+    check_image_content: false
+    # 抽帧间隔（帧）。30 FPS 下 30 ≈ 每秒一次。
+    content_check_every_n: 30
+    # 平均像素值低于该阈值即判定“画面几乎全黑”并告警。范围 0~255。
+    content_black_mean_threshold: 1.0
+
+    # --- 运行模式 ----------------------------------------------------------
+    # true = 只打印一帧信息后退出（自动化验证）。命令行 --once 等价且优先。
+    once: false
+    # --once 等待首帧的超时（秒）。超时以退出码 1 结束，便于脚本判定失败。
+    once_timeout_sec: 15.0
+    # --once 下为等 camera_info 额外等待的秒数；超时则只输出图像信息。
+    camera_info_wait_sec: 3.0
+    # 定时自动退出（秒）。0 = 一直运行。用于定时采集，例如 20 秒一段。
+    duration_sec: 0.0
+
+
+# =============================================================================
+# 节点 2：manual_gimbal —— 发布云台指令（手动/脚本化）（S0 任务 3）
+# =============================================================================
+#
+# ⚠⚠ 角度约定（本项目最容易静默搞错的地方，务必先读）
+# -----------------------------------------------------------------------------
+# 已从 Daedalus 源码确认（`src/systems/gimbal_pid.rs:13-20`）：
+#
+#     /// Solver commands arrive in degrees with pitch measured from the vertical axis.
+#     pub fn from_solver_degrees(yaw_deg: f32, pitch_deg: f32) -> Self {
+#         Self { yaw: yaw_deg.to_radians(), pitch: (pitch_deg - 90.0).to_radians() }
+#     }
+#
+#   1. 消息里的角度单位是**度**，不是弧度。
+#   2. `pitch` **自竖直轴起算** → **水平 = 90°**，抬头 < 90°，低头 > 90°。
+#      这与「俯仰角自水平面起算」的直觉相反；**写成 0 会让云台一路顶到限位且不报错**。
+#   3. 云台内部俯仰限位 ±45°（`config.toml` 的 gimbal_pitch_limit=0.785 rad），
+#      换算到本约定即 **pitch ∈ [45°, 135°]**。
+#
+# 若你习惯「水平=0」，把 `gimbal_pitch_reference` 改成 `horizontal`，
+# 节点会自动 +90 转换；但**所有 YAML 参数与日志仍统一用「自竖直轴」口径**，
+# 只有这一个开关控制输入侧的解释方式。
+# =============================================================================
+/manual_gimbal:
+  ros__parameters:
+
+    params_file: ""
+
+    # --- 运行模式 ----------------------------------------------------------
+    # 取值：scan | hold | keyboard
+    #   scan     —— 脚本化扫描，**不依赖 TTY**，SSH 下唯一可靠的方式（默认）
+    #   hold     —— 钉在指定角度（配合命令行 --yaw/--pitch）
+    #   keyboard —— 真键盘控制；stdin 非 TTY（SSH/管道/launch）自动降级为 scan
+    mode: "scan"
+    # 指令发布频率（Hz）。仿真器云台是**位置环**（kp=50），需要持续收到参考值，
+    # 因此按固定频率发送，而不是只在角度变化时发一次。
+    # 建议 20~100；过高无益（云台环跟不上），过低会让运动卡顿。
+    publish_rate_hz: 50.0
+    # true = 只打印指令不真正发布。命令行 --dry-run 可临时打开。
+    # 注意：dry-run **不需要 rm_interfaces** 也能跑（用占位消息对象），
+    #       可在消息包尚未编译时先验证扫描逻辑与角度换算。
+    dry_run: false
+    # 定时自动退出（秒）。0 = 一直运行。录 bag 时用它切场景，例如 20。
+    run_duration_sec: 0.0
+    # 接口建立失败时的策略。取值：fail | fallback_dry_run
+    #   fail             —— 直接失败（**默认**：契约已确认，配置错误应立刻暴露）
+    #   fallback_dry_run —— 大声报错后降级为 dry-run，节点继续跑
+    interface_error_policy: "fail"
+
+    # =========================================================================
+    # 云台接口（扁平参数，对应已确认契约）
+    # -------------------------------------------------------------------------
+    # 证据（仓库 Blackjack200/bevy_robomaster_simulator @ master）：
+    #   话题/类型/QoS  : src/ros2/topic.rs:160
+    #   字段与语义     : src/ros2/plugin.rs:283-327
+    #   角度单位与基准 : src/systems/gimbal_pid.rs:13-20
+    #   消息定义       : rm_interfaces/msg/GimbalCmd.msg
+    # =========================================================================
+
+    # 仿真器订阅的话题名。**不要**改成 README 里的 /armor_solver/cmd_gimbal（已过时）。
+    gimbal_topic: "/rm_gimbal/cmd"
+    # 消息类型全名。
+    gimbal_message_type: "rm_interfaces/msg/GimbalCmd"
+
+    # pitch 基准。取值：vertical（自竖直轴起算，水平=90，**仿真器基准**）
+    #                      horizontal（自水平面起算，水平=0；节点会自动 +90 转换）
+    gimbal_pitch_reference: "vertical"
+
+    # --- 符号与零点（用于对齐真实云台 / 修正左右手系差异）------------------
+    # 正常情况下都是 1.0 / 0.0；若发现云台左右反向或上下反向再动这里。
+    gimbal_yaw_sign: 1.0
+    gimbal_pitch_sign: 1.0
+    gimbal_yaw_offset_deg: 0.0
+    gimbal_pitch_offset_deg: 0.0
+
+    # --- 仿真器**不读**的保留字段 -----------------------------------------
+    # `src/ros2/plugin.rs` 只使用 yaw/pitch/distance/fire_advice，
+    # yaw_diff/pitch_diff 从未被读取。为消息完整性填 0 即可。
+    gimbal_yaw_diff: 0.0
+    gimbal_pitch_diff: 0.0
+
+    # --- distance 字段 -----------------------------------------------------
+    # ⚠⚠ **绝不能设成 -1.0**。仿真器里 `distance == -1.0` 的语义是
+    #    「无解 / 目标丢失」：它会移除 tracking **并直接 return**，
+    #    导致同一条消息里的 yaw/pitch/fire_advice **全部被丢弃，云台不动**。
+    #    （源码 src/ros2/plugin.rs:305-308）
+    #    手动控制阶段云台节点不做测距，故发一个名义距离。默认 6.0 m。
+    #    适配层会在构造与发布两处硬性拒绝 -1.0，避免静默失效。
+    gimbal_default_distance: 6.0
+
+    # --- header ------------------------------------------------------------
+    # 是否填 header.stamp。填上便于下游按时间戳对齐（S2 的 lookup_transform 需要）。
+    gimbal_header_stamp: true
+    # header.frame_id 的值。留空则不发 frame_id。
+    gimbal_header_frame_id: ""
+
+    # --- 发布 QoS（必须匹配 sensor_data()，否则仿真器静默收不到）-----------
+    # 证据：r2r `QosProfile::sensor_data()` =
+    #       HistoryPolicy::KeepLast + depth 5 + BestEffort + Volatile
+    # （https://docs.rs/r2r/latest/src/r2r/qos.rs.html）
+    # DDS 上 publisher 用 reliable 对 best_effort subscriber 也算兼容，
+    # 但**精确匹配 best_effort 最稳**：匹配不上时仿真器完全收不到指令且不报任何错。
+    gimbal_qos_reliability: "best_effort"
+    gimbal_qos_durability: "volatile"
+    gimbal_qos_history: "keep_last"
+    gimbal_qos_depth: 5
+
+    # --- 命令行临时覆盖（一般留空；也可用 --topic / --message-type）--------
+    topic_override: ""
+    message_type_override: ""
+
+    # --- 初始 / 保持角度 ---------------------------------------------------
+    # 单位：度。pitch 自竖直轴起算 → 90 就是水平。
+    yaw_deg_init: 0.0
+    # ⚠ 默认 90.0（水平）。**不要写 0.0**：那是“竖直向上”，会被限位顶住。
+    pitch_deg_init: 90.0
+
+    # --- 软限位（对 CLI / hold / scan 都生效）------------------------------
+    enable_limits: true
+    # yaw 对称限位（度）。±180 = 不限。
+    yaw_limit_deg: 180.0
+    # pitch 限位（度，自竖直轴）。
+    # 默认值直接来自 Daedalus `config.toml` 的 vehicle.gimbal_pitch_limit = 0.785 rad = 45°，
+    # 即内部 ±45° → 本约定 [90-45, 90+45] = [45, 135]。
+    pitch_min_limit_deg: 45.0
+    pitch_max_limit_deg: 135.0
+
+    # --- 扫描模式（默认模式，录数据集主力）--------------------------------
+    # 波形。取值：triangle（三角波，匀速扫，便于估计器跟随）
+    #              sine（正弦，两端减速，更接近真人操作）
+    scan_shape: "triangle"
+    # yaw 扫描范围（度）。覆盖场景 E（大角度斜视 >60°）建议放到 ±70°。
+    yaw_min_deg: -60.0
+    yaw_max_deg: 60.0
+    # yaw 往返一个完整周期的时间（秒）。越小扫得越快，太快会有运动模糊。
+    scan_yaw_period_sec: 8.0
+    # 是否同时扫 pitch。
+    scan_pitch_enable: true
+    # pitch 摆动范围（度，自竖直轴）。默认在水平 90° 附近轻轻点头 ±10°。
+    # 想录到“抬头/低头”更多变化可放大到 [60, 120]。
+    scan_pitch_min_deg: 80.0
+    scan_pitch_max_deg: 100.0
+    # pitch 摆动周期（秒）。建议与 yaw 周期取互质值，
+    # 这样云台扫过的方向组合更丰富，录出来的数据覆盖更全。
+    scan_pitch_period_sec: 5.0
+
+    # --- 键盘模式步进 ------------------------------------------------------
+    # 每按一次 a/d（yaw）或 w/s（pitch）变化的角度（度）。调小更精细。
+    # 注意方向：w = 抬头 = pitch 数值**减小**（因为基准是竖直轴）。
+    keyboard_yaw_step_deg: 1.0
+    keyboard_pitch_step_deg: 1.0
+
+    # --- 发射 --------------------------------------------------------------
+    # 取值：off（不发射）| always（持续发射）| pulse（按 fire_pulse_hz 方波）
+    # 键盘模式下空格键可临时翻转。对应消息的 fire_advice 字段。
+    # 注意：仿真器侧还受 config.toml 的 projectile.cooldown=0.05s 限速。
+    fire_mode: "off"
+    # pulse 模式的开火方波频率（Hz）。
+    fire_pulse_hz: 2.0
+
+    # --- 丢失演练（对接考核 S3 的 distance = -1.0 约定）--------------------
+    # 大于 0 时：运行到该秒数后，改为**持续发布** distance=-1.0 的「目标丢失」消息，
+    # 用于端到端验证丢失约定（仿真器会移除 tracking、云台停止跟随）。
+    # 0 = 关闭。注意这是**独立于** gimbal_default_distance 的显式开关，
+    # 两者语义严格分开，避免把「丢失」误当成「正常指令」。
+    lost_after_sec: 0.0
+
+    # --- 日志 --------------------------------------------------------------
+    # 每 N 次发布打印一行指令。1 = 每次都打（50 Hz 下会刷屏）。
+    log_every_n: 50
+    # 是否打印指令行。关闭后只保留启动/退出日志。
+    log_commands: true
+    log_parameter_source: true
