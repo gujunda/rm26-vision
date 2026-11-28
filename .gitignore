@@ -1,0 +1,46 @@
+# ---- ROS2 构建产物 ----
+ros_ws/build/
+ros_ws/install/
+ros_ws/log/
+ros_ws/staged/
+
+# ---- 数据（体积大、可重录，绝不进库）----
+bags/
+bags_v2/
+*.db3
+*.mcap
+vision/data/frames/
+vision/data/debug_frames/
+vision/data/label_check/
+vision/data/*.png
+vision/data/*.jpg
+vision/data/*.json
+frames/
+*.bag
+
+# ---- 训练产物（数据集/权重/日志，用 scripts 可重建）----
+vision/train/runs/
+vision/train/dataset/
+vision/train/data.yaml
+*.bin
+*.xml
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+gui_pylibs/
+
+# ---- 模型权重 / 大文件 ----
+*.pt
+*.onnx
+*.engine
+*.pth
+
+# ---- 其它 ----
+*.log
+log/
+work/
+.agent-teams/
+.DS_Store
